@@ -3,6 +3,9 @@ package com.ecommerce_backend.service;
 import com.ecommerce_backend.dto.OrderItemResponse;
 import com.ecommerce_backend.dto.OrderResponse;
 import com.ecommerce_backend.entity.*;
+import com.ecommerce_backend.exception.InsufficientStockException;
+import com.ecommerce_backend.exception.ResourceNotFoundException;
+import com.ecommerce_backend.exception.UnauthorizedAccessException;
 import com.ecommerce_backend.repository.CartRepository;
 import com.ecommerce_backend.repository.OrderRepository;
 import com.ecommerce_backend.repository.ProductRepository;
@@ -26,17 +29,17 @@ public class OrderService {
     public OrderResponse createOrderFromCart(User user) {
 
         Cart cart = cartRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Panier introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Panier introuvable"));
 
         if (cart.getItems().isEmpty()) {
-            throw new RuntimeException("Le panier est vide");
+            throw new InsufficientStockException("Le panier est vide");
         }
 
         // 1. Vérifier le stock pour CHAQUE article avant de créer quoi que ce soit
         for (CartItem cartItem : cart.getItems()) {
             Product product = cartItem.getProduct();
             if (product.getStockQuantity() < cartItem.getQuantity()) {
-                throw new RuntimeException(
+                throw new InsufficientStockException(
                         "Stock insuffisant pour: " + product.getName()
                                 + " (disponible: " + product.getStockQuantity()
                                 + ", demandé: " + cartItem.getQuantity() + ")"
@@ -94,10 +97,10 @@ public class OrderService {
 
     public OrderResponse getOrderById(User user, Long orderId) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Commande non trouvée"));
+                .orElseThrow(() -> new ResourceNotFoundException("Commande non trouvée"));
 
         if (!order.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Accès refusé à cette commande");
+            throw new UnauthorizedAccessException("Accès refusé à cette commande");
         }
 
         return toResponse(order);

@@ -7,6 +7,8 @@ import com.ecommerce_backend.entity.Cart;
 import com.ecommerce_backend.entity.CartItem;
 import com.ecommerce_backend.entity.Product;
 import com.ecommerce_backend.entity.User;
+import com.ecommerce_backend.exception.InsufficientStockException;
+import com.ecommerce_backend.exception.ResourceNotFoundException;
 import com.ecommerce_backend.repository.CartRepository;
 import com.ecommerce_backend.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,10 +36,10 @@ public class CartService {
         Cart cart = findOrCreateCart(user);
 
         Product product = productRepository.findById(request.getProductId())
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'id: " + request.getProductId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Produit non trouvé avec l'id: " + request.getProductId()));
 
         if (product.getStockQuantity() < request.getQuantity()) {
-            throw new RuntimeException("Stock insuffisant pour: " + product.getName()
+            throw new InsufficientStockException("Stock insuffisant pour: " + product.getName()
                     + " (disponible: " + product.getStockQuantity() + ")");
         }
 
@@ -51,7 +53,7 @@ public class CartService {
             int newQuantity = existingItem.getQuantity() + request.getQuantity();
 
             if (product.getStockQuantity() < newQuantity) {
-                throw new RuntimeException("Stock insuffisant pour: " + product.getName());
+                throw new InsufficientStockException("Stock insuffisant pour: " + product.getName());
             }
 
             existingItem.setQuantity(newQuantity);
@@ -75,10 +77,10 @@ public class CartService {
         CartItem item = cart.getItems().stream()
                 .filter(i -> i.getId().equals(itemId))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("Article non trouvé dans le panier"));
+                .orElseThrow(() -> new ResourceNotFoundException("Article non trouvé dans le panier"));
 
         if (item.getProduct().getStockQuantity() < quantity) {
-            throw new RuntimeException("Stock insuffisant");
+            throw new InsufficientStockException("Stock insuffisant");
         }
 
         item.setQuantity(quantity);
@@ -93,7 +95,7 @@ public class CartService {
         boolean removed = cart.getItems().removeIf(item -> item.getId().equals(itemId));
 
         if (!removed) {
-            throw new RuntimeException("Article non trouvé dans le panier");
+            throw new ResourceNotFoundException("Article non trouvé dans le panier");
         }
 
         Cart saved = cartRepository.save(cart);

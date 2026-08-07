@@ -3,6 +3,7 @@ package com.ecommerce_backend.service;
 import com.ecommerce_backend.dto.CategoryRequest;
 import com.ecommerce_backend.dto.CategoryResponse;
 import com.ecommerce_backend.entity.Category;
+import com.ecommerce_backend.exception.ResourceNotFoundException;
 import com.ecommerce_backend.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,7 @@ public class CategoryService {
 
     public CategoryResponse getCategoryById(Long id) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec l'id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Catégorie non trouvée avec l'id: " + id));
         return toResponse(category);
     }
 
@@ -40,7 +41,7 @@ public class CategoryService {
 
     public CategoryResponse updateCategory(Long id, CategoryRequest request) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec l'id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Catégorie non trouvée avec l'id: " + id));
 
         category.setName(request.getName());
         category.setDescription(request.getDescription());
@@ -51,7 +52,7 @@ public class CategoryService {
 
     public void deleteCategory(Long id) {
         if (!categoryRepository.existsById(id)) {
-            throw new RuntimeException("Catégorie non trouvée avec l'id: " + id);
+            throw new ResourceNotFoundException("Catégorie non trouvée avec l'id: " + id);
         }
         categoryRepository.deleteById(id);
     }

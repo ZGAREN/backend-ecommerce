@@ -4,6 +4,8 @@ import com.ecommerce_backend.dto.AuthResponse;
 import com.ecommerce_backend.dto.LoginRequest;
 import com.ecommerce_backend.dto.RegisterRequest;
 import com.ecommerce_backend.entity.User;
+import com.ecommerce_backend.exception.DuplicateResourceException;
+import com.ecommerce_backend.exception.ResourceNotFoundException;
 import com.ecommerce_backend.repository.UserRepository;
 import com.ecommerce_backend.security.JwtService;
 import jakarta.validation.Valid;
@@ -26,12 +28,10 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
 
         if (userRepository.existsByEmail(request.getEmail())) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body("Un compte existe déjà avec cet email");
+            throw new DuplicateResourceException("Un compte existe déjà avec cet email");
         }
 
         User user = User.builder()
@@ -56,7 +56,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
 
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -66,7 +66,7 @@ public class AuthController {
         );
 
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé"));
 
         String token = jwtService.generateToken(user);
 

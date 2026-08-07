@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import com.ecommerce_backend.exception.ResourceNotFoundException;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +31,8 @@ public class ProductService {
 
     public ProductResponse getProductById(Long id) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Produit non trouvé avec l'id: " + id));
+
         return toResponse(product);
     }
 
@@ -45,7 +47,7 @@ public class ProductService {
 
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())
-                    .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec l'id: " + request.getCategoryId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("Catégorie non trouvée avec l'id: " + request.getCategoryId()));
             product.setCategory(category);
         }
 
@@ -55,7 +57,8 @@ public class ProductService {
 
     public ProductResponse updateProduct(Long id, ProductRequest request) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Produit non trouvé avec l'id: " + id));
+
 
         product.setName(request.getName());
         product.setDescription(request.getDescription());
@@ -65,7 +68,8 @@ public class ProductService {
 
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())
-                    .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec l'id: " + request.getCategoryId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("Catégorie non trouvée avec l'id: " + request.getCategoryId()));
+
             product.setCategory(category);
         }
 
@@ -75,7 +79,8 @@ public class ProductService {
 
     public void deleteProduct(Long id) {
         if (!productRepository.existsById(id)) {
-            throw new RuntimeException("Produit non trouvé avec l'id: " + id);
+            throw new ResourceNotFoundException("Produit non trouvé avec l'id: " + id);
+
         }
         productRepository.deleteById(id);
     }
